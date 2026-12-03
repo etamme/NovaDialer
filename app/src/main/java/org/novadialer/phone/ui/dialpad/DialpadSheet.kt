@@ -15,16 +15,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -44,18 +50,29 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +86,7 @@ import org.novadialer.phone.model.DeviceContact
 import org.novadialer.phone.model.RegistrationState
 import org.novadialer.phone.routing.CallRouter
 import org.novadialer.phone.routing.EmergencyNumberDetector
+import org.novadialer.phone.routing.SipTarget
 
 private data class DialKey(val digit: String, val letters: String, val tone: Int)
 
@@ -109,9 +127,24 @@ fun DialpadSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var number by remember(initialNumber) { mutableStateOf(initialNumber) }
+    var number by rememberSaveable(initialNumber) { mutableStateOf(initialNumber) }
+    var keyboardMode by rememberSaveable { mutableStateOf(false) }
     var showLineMenu by remember { mutableStateOf(false) }
+    var lineMenuSipOnly by remember { mutableStateOf(false) }
     val view = LocalView.current
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(keyboardMode) {
+        if (keyboardMode) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        } else {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
 
     val toneGen = remember {
         runCatching { ToneGenerator(AudioManager.STREAM_DTMF, 65) }.getOrNull()
@@ -138,10 +171,20 @@ fun DialpadSheet(
         emergencyDetector.isEmergencyNumber(emergencyCandidate)
     val showEmergencyOverrideNotice = isEmergencyNumber && forceEmergencyViaSim && selectedSip != null
 
-    // Fast T9 / digits suggestion using pre-indexed fields (zero allocations per contact)
+    val sipNeedsLine = selectedSim != null && SipTarget.looksLikeSipTarget(number)
+    val resolvedPreview = remember(number, selectedSip?.accountId, selectedSip?.domain) {
+        if (selectedSip == null || number.isBlank()) null
+        else (SipTarget.resolve(number, selectedSip.domain) as? SipTarget.Result.Resolved)
+            ?.takeIf { it.uri != number.trim() }
+    }
+    val showResolvedPreview = resolvedPreview != null && !(isEmergencyNumber && forceEmergencyViaSim)
+
+    // Fast T9 / digits suggestion using pre-indexed fields (zero allocations per contact).
+    // Only numeric queries participate; SIP addresses/names are not T9 input.
     val quickMatches = remember(number, contacts) {
+        val numericOnly = number.all { it in '0'..'9' || it == '+' || it == '*' || it == '#' }
         val digits = number.filter { it in '0'..'9' }
-        if (digits.length < 2) emptyList()
+        if (!numericOnly || digits.length < 2) emptyList()
         else buildList(2) {
             for (c in contacts) {
                 if (c.digitsOnly.contains(digits) || c.t9Name.contains(digits)) {
@@ -152,8 +195,33 @@ fun DialpadSheet(
         }
     }
 
+    // Shared by the Call button and the IME "Go" action. Never switches lines silently.
+    val attemptCall: () -> Unit = {
+        val trimmed = number.trim()
+        if (trimmed.isNotEmpty()) {
+            val sipLike = SipTarget.looksLikeSipTarget(trimmed)
+            when {
+                !hasValidSelectedLine && !(isEmergencyNumber && forceEmergencyViaSim) -> {
+                    lineMenuSipOnly = sipLike
+                    showLineMenu = true
+                }
+                selectedSim != null && sipLike -> {
+                    lineMenuSipOnly = true
+                    showLineMenu = true
+                }
+                else -> {
+                    val matchedName = quickMatches.firstOrNull { it.number == trimmed }?.name ?: trimmed
+                    onCall(trimmed, selectedLineId, matchedName)
+                }
+            }
+        }
+    }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            keyboardController?.hide()
+            onDismiss()
+        },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -161,6 +229,7 @@ fun DialpadSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -183,7 +252,10 @@ fun DialpadSheet(
                     color = pillContainerColor,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable { showLineMenu = true }
+                        .clickable {
+                            lineMenuSipOnly = false
+                            showLineMenu = true
+                        }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -234,9 +306,12 @@ fun DialpadSheet(
 
                 DropdownMenu(
                     expanded = showLineMenu,
-                    onDismissRequest = { showLineMenu = false }
+                    onDismissRequest = {
+                        showLineMenu = false
+                        lineMenuSipOnly = false
+                    }
                 ) {
-                    if (lines.sims.isNotEmpty()) {
+                    if (!lineMenuSipOnly && lines.sims.isNotEmpty()) {
                         Text(
                             text = stringResource(R.string.section_sim_cards),
                             style = MaterialTheme.typography.labelSmall,
@@ -272,12 +347,13 @@ fun DialpadSheet(
                                 onClick = {
                                     onSelectLine(sim.id)
                                     showLineMenu = false
+                                    lineMenuSipOnly = false
                                 }
                             )
                         }
                     }
 
-                    if (lines.sims.isNotEmpty() && enabledSips.isNotEmpty()) {
+                    if (!lineMenuSipOnly && lines.sims.isNotEmpty() && enabledSips.isNotEmpty()) {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     }
 
@@ -317,15 +393,26 @@ fun DialpadSheet(
                                 onClick = {
                                     onSelectLine(sip.id)
                                     showLineMenu = false
+                                    lineMenuSipOnly = false
                                 }
                             )
                         }
                     }
 
-                    if (lines.sims.isEmpty() && enabledSips.isEmpty()) {
+                    if (enabledSips.isEmpty() && (lineMenuSipOnly || lines.sims.isEmpty())) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.no_lines_available)) },
-                            onClick = { showLineMenu = false }
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (lineMenuSipOnly) R.string.sip_uri_needs_sip_line
+                                        else R.string.no_lines_available
+                                    )
+                                )
+                            },
+                            onClick = {
+                                showLineMenu = false
+                                lineMenuSipOnly = false
+                            }
                         )
                     }
                 }
@@ -357,8 +444,40 @@ fun DialpadSheet(
                 }
             }
 
+            if (sipNeedsLine) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            lineMenuSipOnly = true
+                            showLineMenu = true
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.AlternateEmail,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.sip_uri_needs_sip_line),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
+
             // Compact T9 suggestion strip
-            if (quickMatches.isNotEmpty()) {
+            if (!keyboardMode && quickMatches.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -407,27 +526,83 @@ fun DialpadSheet(
                         .height(60.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Balancing spacer keeps dialed digits dead-center when backspace button appears
+                    // Balancing spacer keeps the field visually centered
                     if (number.isNotEmpty()) {
                         Spacer(Modifier.width(48.dp))
                     }
-                    Text(
-                        text = number.ifEmpty { stringResource(R.string.enter_number) },
-                        style = MaterialTheme.typography.displaySmall.copy(
+                    BasicTextField(
+                        value = number,
+                        onValueChange = { number = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.displaySmall.copy(
                             fontSize = if (number.length > 12) 24.sp else 32.sp,
                             fontWeight = FontWeight.Normal,
-                            textDirection = TextDirection.Ltr
+                            textDirection = TextDirection.Ltr,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurface
                         ),
-                        color = if (number.isEmpty()) {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Go,
+                            autoCorrectEnabled = false,
+                            capitalization = KeyboardCapitalization.None
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onGo = { attemptCall() },
+                            onDone = { attemptCall() }
+                        ),
+                        decorationBox = { innerTextField ->
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (number.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.enter_number_or_sip),
+                                        style = MaterialTheme.typography.displaySmall.copy(
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            textDirection = TextDirection.Ltr
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    innerTextField()
+                                }
+                            }
                         },
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester)
+                            .onFocusChanged { state ->
+                                if (state.isFocused && !keyboardMode) keyboardMode = true
+                            }
                     )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .clickable { keyboardMode = !keyboardMode }
+                    ) {
+                        Icon(
+                            imageVector = if (keyboardMode) Icons.Rounded.Dialpad else Icons.Rounded.Keyboard,
+                            contentDescription = stringResource(
+                                if (keyboardMode) R.string.dialpad_keypad_open
+                                else R.string.dialpad_keyboard_open
+                            ),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                     if (number.isNotEmpty()) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -451,63 +626,84 @@ fun DialpadSheet(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    } else {
+                        Spacer(Modifier.width(44.dp))
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
+                if (showResolvedPreview) {
+                    resolvedPreview?.let { preview ->
+                        Text(
+                            text = stringResource(R.string.resolved_target_hint, preview.uri),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                textDirection = TextDirection.Ltr
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                }
 
-                // Responsive 3x4 T9 Keypad
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    DIAL_ROWS.forEach { row ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            row.forEach { key ->
-                                Surface(
-                                    shape = RoundedCornerShape(28.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(60.dp)
-                                        .clip(RoundedCornerShape(28.dp))
-                                        .combinedClickable(
-                                            onClick = {
-                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                runCatching { toneGen?.startTone(key.tone, 90) }
-                                                number += key.digit
-                                            },
-                                            onLongClick = {
-                                                if (key.digit == "0") {
-                                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                                    number += "+"
+                if (!keyboardMode) {
+                    Spacer(Modifier.height(10.dp))
+
+                    // Responsive 3x4 T9 Keypad
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        DIAL_ROWS.forEach { row ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                row.forEach { key ->
+                                    Surface(
+                                        shape = RoundedCornerShape(28.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(60.dp)
+                                            .clip(RoundedCornerShape(28.dp))
+                                            .combinedClickable(
+                                                onClick = {
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                    runCatching { toneGen?.startTone(key.tone, 90) }
+                                                    number += key.digit
+                                                },
+                                                onLongClick = {
+                                                    if (key.digit == "0") {
+                                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                                        number += "+"
+                                                    }
                                                 }
-                                            }
-                                        )
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxSize(),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = key.digit,
-                                            style = MaterialTheme.typography.headlineMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        if (key.letters.isNotEmpty()) {
-                                            Text(
-                                                text = key.letters,
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    letterSpacing = 1.2.sp,
-                                                    fontSize = 10.sp
-                                                ),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxSize(),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(
+                                                text = key.digit,
+                                                style = MaterialTheme.typography.headlineMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            if (key.letters.isNotEmpty()) {
+                                                Text(
+                                                    text = key.letters,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        letterSpacing = 1.2.sp,
+                                                        fontSize = 10.sp
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -520,8 +716,10 @@ fun DialpadSheet(
             Spacer(Modifier.height(18.dp))
 
             // Explicit Call Button showing exact target line
-            val canPlace = number.isNotBlank() && (hasValidSelectedLine || (isEmergencyNumber && forceEmergencyViaSim))
+            val canPlace = number.isNotBlank() && !sipNeedsLine &&
+                (hasValidSelectedLine || (isEmergencyNumber && forceEmergencyViaSim))
             val callBtnColor = when {
+                sipNeedsLine -> MaterialTheme.colorScheme.surfaceContainerHighest
                 isEmergencyNumber && forceEmergencyViaSim -> Color(0xFFD93025)
                 selectedSim != null -> Color(0xFF1E8E3E)
                 selectedSip != null -> MaterialTheme.colorScheme.primary
@@ -530,16 +728,7 @@ fun DialpadSheet(
             val callBtnTextColor = if (canPlace) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
 
             Button(
-                onClick = {
-                    val trimmed = number.trim()
-                    if (trimmed.isEmpty()) return@Button
-                    if (!hasValidSelectedLine && !(isEmergencyNumber && forceEmergencyViaSim)) {
-                        showLineMenu = true
-                        return@Button
-                    }
-                    val matchedName = quickMatches.firstOrNull { it.number == trimmed }?.name ?: trimmed
-                    onCall(trimmed, selectedLineId, matchedName)
-                },
+                onClick = attemptCall,
                 enabled = number.isNotBlank(),
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -552,6 +741,7 @@ fun DialpadSheet(
             ) {
                 Icon(
                     imageVector = when {
+                        sipNeedsLine -> Icons.Rounded.AlternateEmail
                         selectedSim != null -> Icons.Rounded.SimCard
                         selectedSip != null -> Icons.Rounded.AlternateEmail
                         else -> Icons.Rounded.Call
@@ -562,6 +752,7 @@ fun DialpadSheet(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = when {
+                        sipNeedsLine -> stringResource(R.string.select_line)
                         isEmergencyNumber && forceEmergencyViaSim -> stringResource(R.string.call)
                         hasValidSelectedLine -> stringResource(R.string.call_via_line, currentLineLabel)
                         else -> stringResource(R.string.select_line)

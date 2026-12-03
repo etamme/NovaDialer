@@ -52,6 +52,11 @@
     <string name="confirm">確認</string>
 
     <string name="enter_number">番号を入力</string>
+    <string name="enter_number_or_sip">番号またはSIPアドレスを入力</string>
+    <string name="dialpad_keyboard_open">SIPアドレスを入力</string>
+    <string name="dialpad_keypad_open">ダイヤルパッドを表示</string>
+    <string name="resolved_target_hint">%1$s に発信</string>
+    <string name="sip_uri_needs_sip_line">SIPアドレスにはSIPアカウント回線が必要です</string>
     <string name="backspace">1文字削除</string>
     <string name="select_line">回線を選択</string>
     <string name="choose_line_title">発信する回線を選択</string>
@@ -73,6 +78,8 @@
     <string name="route_err_sip_busy">別のSIP通話がすでに進行中です。</string>
     <string name="route_err_sip_engine">SIPエンジンが発信を開始できませんでした。SIMへフォールバックしません。</string>
     <string name="route_err_cellular_failed">Android Telecom経由のSIM発信に失敗しました。</string>
+    <string name="route_err_invalid_number_for_sim">「%1$s」はSIM通話に使用できない番号です。</string>
+    <string name="route_err_invalid_sip_target">「%1$s」は有効なSIPアドレスではありません。</string>
 
     <string name="decline">拒否</string>
     <string name="answer">応答</string>

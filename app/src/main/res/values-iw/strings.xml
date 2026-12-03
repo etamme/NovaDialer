@@ -52,6 +52,11 @@
     <string name="confirm">אישור</string>
 
     <string name="enter_number">הזן מספר</string>
+    <string name="enter_number_or_sip">הזן מספר או כתובת SIP</string>
+    <string name="dialpad_keyboard_open">הזן כתובת SIP</string>
+    <string name="dialpad_keypad_open">הצג לוח חיוג</string>
+    <string name="resolved_target_hint">יתבצע חיוג אל %1$s</string>
+    <string name="sip_uri_needs_sip_line">כתובות SIP דורשות קו חשבון SIP</string>
     <string name="backspace">מחק תו</string>
     <string name="select_line">בחר קו</string>
     <string name="choose_line_title">בחר קו לשיחה</string>
@@ -73,6 +78,8 @@
     <string name="route_err_sip_busy">קיימת כבר שיחת SIP פעילה.</string>
     <string name="route_err_sip_engine">מנוע ה-SIP נכשל בהוצאת השיחה. לא יתבצע מעבר ל-SIM.</string>
     <string name="route_err_cellular_failed">הוצאת שיחת SIM דרך Android Telecom נכשלה.</string>
+    <string name="route_err_invalid_number_for_sim">„%1$s” אינה מספר חוקי לשיחת SIM.</string>
+    <string name="route_err_invalid_sip_target">„%1$s” אינה כתובת SIP חוקית.</string>
 
     <string name="decline">דחה</string>
     <string name="answer">ענה</string>

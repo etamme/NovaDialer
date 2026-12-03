@@ -52,6 +52,11 @@
     <string name="confirm">Kinnita</string>
 
     <string name="enter_number">Sisesta number</string>
+    <string name="enter_number_or_sip">Sisesta number või SIP-aadress</string>
+    <string name="dialpad_keyboard_open">Sisesta SIP-aadress</string>
+    <string name="dialpad_keypad_open">Näita klaviatuuri</string>
+    <string name="resolved_target_hint">Helistatakse %1$s</string>
+    <string name="sip_uri_needs_sip_line">SIP-aadressid vajavad SIP-konto liini</string>
     <string name="backspace">Kustuta</string>
     <string name="select_line">Vali liin</string>
     <string name="choose_line_title">Vali helistamise liin</string>
@@ -73,6 +78,8 @@
     <string name="route_err_sip_busy">Teine SIP-kõne on juba aktiivne.</string>
     <string name="route_err_sip_engine">SIP-mootor ei suutnud kõnet alustada. EI lülitu SIM-ile.</string>
     <string name="route_err_cellular_failed">SIM-kõne alustamine Android Telecomi kaudu ebaõnnestus.</string>
+    <string name="route_err_invalid_number_for_sim">„%1$s” ei ole SIM-kõne jaoks sobiv number.</string>
+    <string name="route_err_invalid_sip_target">„%1$s” ei ole kehtiv SIP-aadress.</string>
 
     <string name="decline">Keeldu</string>
     <string name="answer">Vasta</string>

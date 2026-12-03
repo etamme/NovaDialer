@@ -52,6 +52,11 @@
     <string name="confirm">確認</string>
 
     <string name="enter_number">輸入號碼</string>
+    <string name="enter_number_or_sip">輸入號碼或 SIP 位址</string>
+    <string name="dialpad_keyboard_open">輸入 SIP 位址</string>
+    <string name="dialpad_keypad_open">顯示撥號鍵盤</string>
+    <string name="resolved_target_hint">將撥打 %1$s</string>
+    <string name="sip_uri_needs_sip_line">SIP 位址需要 SIP 帳戶線路</string>
     <string name="backspace">退格</string>
     <string name="select_line">選擇線路</string>
     <string name="choose_line_title">選擇撥號線路</string>
@@ -73,6 +78,8 @@
     <string name="route_err_sip_busy">目前已有進行中的 SIP 通話。</string>
     <string name="route_err_sip_engine">SIP 引擎無法發起通話，不會改用 SIM。</string>
     <string name="route_err_cellular_failed">透過 Android Telecom 撥打 SIM 電話失敗。</string>
+    <string name="route_err_invalid_number_for_sim">「%1$s」不是有效的 SIM 通話號碼。</string>
+    <string name="route_err_invalid_sip_target">「%1$s」不是有效的 SIP 位址。</string>
 
     <string name="decline">拒接</string>
     <string name="answer">接聽</string>

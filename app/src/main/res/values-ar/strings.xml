@@ -52,6 +52,11 @@
     <string name="confirm">تأكيد</string>
 
     <string name="enter_number">أدخل الرقم</string>
+    <string name="enter_number_or_sip">أدخل رقمًا أو عنوان SIP</string>
+    <string name="dialpad_keyboard_open">أدخل عنوان SIP</string>
+    <string name="dialpad_keypad_open">إظهار لوحة الأرقام</string>
+    <string name="resolved_target_hint">سيتم الاتصال بـ %1$s</string>
+    <string name="sip_uri_needs_sip_line">تتطلب عناوين SIP خط حساب SIP</string>
     <string name="backspace">حذف</string>
     <string name="select_line">اختر الخط</string>
     <string name="choose_line_title">اختر خط الاتصال</string>
@@ -73,6 +78,8 @@
     <string name="route_err_sip_busy">توجد مكالمة SIP نشطة بالفعل.</string>
     <string name="route_err_sip_engine">فشل محرك SIP في بدء المكالمة ولن يتحول إلى SIM.</string>
     <string name="route_err_cellular_failed">فشل إجراء مكالمة SIM عبر Android Telecom.</string>
+    <string name="route_err_invalid_number_for_sim">«%1$s» ليس رقمًا صالحًا لمكالمة SIM.</string>
+    <string name="route_err_invalid_sip_target">«%1$s» ليس عنوان SIP صالحًا.</string>
 
     <string name="decline">رفض</string>
     <string name="answer">رد</string>

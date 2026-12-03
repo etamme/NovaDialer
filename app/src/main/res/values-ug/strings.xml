@@ -52,6 +52,11 @@
     <string name="confirm">جەزملەشتۈرۈش</string>
 
     <string name="enter_number">نومۇر كىرگۈزۈڭ</string>
+    <string name="enter_number_or_sip">نومۇر ياكى SIP ئادرېسى كىرگۈزۈڭ</string>
+    <string name="dialpad_keyboard_open">SIP ئادرېسى كىرگۈزۈڭ</string>
+    <string name="dialpad_keypad_open">نومۇر تاختىسىنى كۆرسىتىش</string>
+    <string name="resolved_target_hint">%1$s غا تېلېفون قىلىنىدۇ</string>
+    <string name="sip_uri_needs_sip_line">SIP ئادرېسلىرى SIP ھېسابات لىنىيەسىنى تەلەپ قىلىدۇ</string>
     <string name="backspace">ئۆچۈرۈش</string>
     <string name="select_line">لىنىيە تاللاڭ</string>
     <string name="choose_line_title">تېلېفون لىنىيەسىنى تاللاڭ</string>
@@ -73,6 +78,8 @@
     <string name="route_err_sip_busy">ھازىر باشقا بىر SIP سۆزلىشىش داۋاملىشىۋاتىدۇ.</string>
     <string name="route_err_sip_engine">SIP ماتورى ئۇلىنالمىدى — SIM غا ئۆتمەيدۇ.</string>
     <string name="route_err_cellular_failed">Android Telecom ئارقىلىق SIM تېلېفونى ئۇرالمىدى.</string>
+    <string name="route_err_invalid_number_for_sim">«%1$s» SIM چاقىرىقى ئۈچۈن ئىناۋەتلىك نومۇر ئەمەس.</string>
+    <string name="route_err_invalid_sip_target">«%1$s» ئىناۋەتلىك SIP ئادرېسى ئەمەس.</string>
 
     <string name="decline">رەت قىلىش</string>
     <string name="answer">قوبۇل قىلىش</string>

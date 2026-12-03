@@ -52,6 +52,11 @@
     <string name="confirm">Bestätigen</string>
 
     <string name="enter_number">Nummer eingeben</string>
+    <string name="enter_number_or_sip">Nummer oder SIP-Adresse eingeben</string>
+    <string name="dialpad_keyboard_open">SIP-Adresse eingeben</string>
+    <string name="dialpad_keypad_open">Tastatur anzeigen</string>
+    <string name="resolved_target_hint">Anruf an %1$s</string>
+    <string name="sip_uri_needs_sip_line">SIP-Adressen benötigen eine SIP-Konto-Leitung</string>
     <string name="backspace">Löschen</string>
     <string name="select_line">Leitung wählen</string>
     <string name="choose_line_title">Leitung für Anruf wählen</string>
@@ -73,6 +78,8 @@
     <string name="route_err_sip_busy">Es läuft bereits ein aktiver SIP-Anruf.</string>
     <string name="route_err_sip_engine">SIP-Engine konnte den Anruf nicht starten. KEIN Fallback auf SIM.</string>
     <string name="route_err_cellular_failed">SIM-Anruf über Android Telecom fehlgeschlagen.</string>
+    <string name="route_err_invalid_number_for_sim">„%1$s“ ist keine gültige Nummer für einen SIM-Anruf.</string>
+    <string name="route_err_invalid_sip_target">„%1$s“ ist keine gültige SIP-Adresse.</string>
 
     <string name="decline">Ablehnen</string>
     <string name="answer">Annehmen</string>

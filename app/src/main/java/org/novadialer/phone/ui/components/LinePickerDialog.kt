@@ -44,6 +44,7 @@ import org.novadialer.phone.model.RegistrationState
 fun LinePickerDialog(
     targetDisplay: String,
     lines: AvailableLinesSnapshot,
+    sipOnly: Boolean = false,
     onSelectLine: (CallLineId) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -62,7 +63,14 @@ fun LinePickerDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                if (lines.sims.isEmpty() && enabledSips.isEmpty()) {
+                if (sipOnly && enabledSips.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.sip_uri_needs_sip_line),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                } else if (!sipOnly && lines.sims.isEmpty() && enabledSips.isEmpty()) {
                     Text(
                         text = stringResource(R.string.no_lines_available),
                         style = MaterialTheme.typography.bodyMedium,
@@ -71,7 +79,7 @@ fun LinePickerDialog(
                     )
                 }
 
-                if (lines.sims.isNotEmpty()) {
+                if (!sipOnly && lines.sims.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.section_sim_cards),
                         style = MaterialTheme.typography.labelMedium,

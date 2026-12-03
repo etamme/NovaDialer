@@ -52,6 +52,11 @@
     <string name="confirm">Vahvista</string>
 
     <string name="enter_number">Syötä numero</string>
+    <string name="enter_number_or_sip">Anna numero tai SIP-osoite</string>
+    <string name="dialpad_keyboard_open">Anna SIP-osoite</string>
+    <string name="dialpad_keypad_open">Näytä näppäimistö</string>
+    <string name="resolved_target_hint">Soitetaan %1$s</string>
+    <string name="sip_uri_needs_sip_line">SIP-osoitteet edellyttävät SIP-tilin linjaa</string>
     <string name="backspace">Pyyhi</string>
     <string name="select_line">Valitse linja</string>
     <string name="choose_line_title">Valitse soitettava linja</string>
@@ -73,6 +78,8 @@
     <string name="route_err_sip_busy">Toinen SIP-puhelu on jo käynnissä.</string>
     <string name="route_err_sip_engine">SIP-moottori ei voinut aloittaa puhelua. EI vaihdu SIM-kortille.</string>
     <string name="route_err_cellular_failed">SIM-puhelun aloitus Android Telecomin kautta epäonnistui.</string>
+    <string name="route_err_invalid_number_for_sim">”%1$s” ei ole kelvollinen SIM-puhelun numero.</string>
+    <string name="route_err_invalid_sip_target">”%1$s” ei ole kelvollinen SIP-osoite.</string>
 
     <string name="decline">Hylkää</string>
     <string name="answer">Vastaa</string>

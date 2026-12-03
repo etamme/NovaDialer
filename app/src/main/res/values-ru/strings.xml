@@ -57,6 +57,11 @@
 
     <!-- Набор номера и выбор линии -->
     <string name="enter_number">Введите номер</string>
+    <string name="enter_number_or_sip">Введите номер или SIP-адрес</string>
+    <string name="dialpad_keyboard_open">Введите SIP-адрес</string>
+    <string name="dialpad_keypad_open">Показать клавиатуру</string>
+    <string name="resolved_target_hint">Вызов %1$s</string>
+    <string name="sip_uri_needs_sip_line">Для SIP-адресов нужна линия SIP-аккаунта</string>
     <string name="backspace">Стереть</string>
     <string name="select_line">Выберите линию</string>
     <string name="choose_line_title">Выберите линию для вызова</string>
@@ -79,6 +84,8 @@
     <string name="route_err_sip_busy">Уже идёт активный SIP-вызов.</string>
     <string name="route_err_sip_engine">SIP-движку не удалось начать вызов. Вызов отменён и НЕ пойдёт через SIM.</string>
     <string name="route_err_cellular_failed">Не удалось выполнить звонок через SIM в Android Telecom.</string>
+    <string name="route_err_invalid_number_for_sim">«%1$s» — недопустимый номер для звонка через SIM.</string>
+    <string name="route_err_invalid_sip_target">«%1$s» — недопустимый SIP-адрес.</string>
 
     <!-- Экран вызова -->
     <string name="decline">Отклонить</string>
